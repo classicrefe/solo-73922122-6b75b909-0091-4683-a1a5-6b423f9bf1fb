@@ -7,9 +7,14 @@
  *
  * 关键设计：
  *  - 频率切换只改变相位增量，相位变量本身保留，因此换频是“接着原相位发声”，无断点。
- *  - 所有频率切换在 process 块边界生效，并以工作线程帧计数器（采样帧号）打时间戳，
+ *  - 所有频率切换在 process 块边界统一生效，并以工作线程帧计数器（采样帧号）打时间戳，
  *    录音也在同一帧号体系内，所以事件在 WAV 中的样点号可精确换算。
  *  - 录音直接抓取实际送往输出的同一批采样，保证“录下的就是听到的合成声”。
+ *  - 停播核对以“停播瞬间实际已录样点数”为唯一准绳：
+ *      · 实际录满 recordLength → 按完成回传 recdone（带实际帧数），主线程归档 WAV；
+ *      · 未满 → 回传 reccancelled（带 capturedFrames），本次作废。
+ *    若 2 秒恰在音频线程内录满，finishRecording(true) 已先发出 recdone，
+ *    之后到达的 stopRecord/cancelRecord 因 recording=false 被安全忽略，不会重复结局。
  */
 
 const TWO_PI = 2 * Math.PI;
@@ -48,12 +53,13 @@ class ReedBeatProcessor extends AudioWorkletProcessor {
           this.pendingFreqB = msg.freq;
           break;
         case 'startRecord':
-          // 录音从下一个 process 块的第一帧开始
+          // 录音从下一个 process 块的第一帧开始；recordStartFrame 即首录样点的全局帧号
           this.recording = true;
           this.recordId = msg.id;
           this.recordLength = msg.lengthFrames;
           this.recordedFrames = 0;
           this.chunkUsed = 0;
+          this.chunk = new Float32Array(CHUNK_FRAMES);
           this.recordStartFrame = this.frame;
           this.port.postMessage({
             type: 'recording',
@@ -61,13 +67,24 @@ class ReedBeatProcessor extends AudioWorkletProcessor {
             startFrame: this.recordStartFrame,
           });
           break;
+        case 'stopRecord':
         case 'cancelRecord':
+          // 停播核对：不预先假设“一定没录满”，按此刻实际录到的样点数给出权威结局。
           if (this.recording && this.recordId === msg.id) {
-            this.finishRecording(false);
+            this.resolveStop();
           }
           break;
       }
     };
+  }
+
+  /** 停播时的结局判定：实际录满就归档，否则作废本次。 */
+  resolveStop() {
+    if (this.recordedFrames >= this.recordLength) {
+      this.finishRecording(true);
+    } else {
+      this.finishRecording(false);
+    }
   }
 
   process(_inputs, outputs) {
@@ -135,20 +152,25 @@ class ReedBeatProcessor extends AudioWorkletProcessor {
         type: 'recdone',
         id: this.recordId,
         startFrame: this.recordStartFrame,
-        lengthFrames: this.recordedFrames,
+        lengthFrames: this.recordedFrames, // 以实际录得帧数为准（= 请求的 2 秒帧数）
+        requestedLength: this.recordLength,
         sampleRate,
       });
     } else {
+      // 未满：丢弃尚未成块的尾部缓冲，已回传的分块由主线程随记录一并丢弃
       this.chunkUsed = 0;
+      this.chunk = new Float32Array(CHUNK_FRAMES);
       this.port.postMessage({
         type: 'reccancelled',
         id: this.recordId,
         startFrame: this.recordStartFrame,
-        capturedFrames: this.recordedFrames,
+        capturedFrames: this.recordedFrames, // 停播瞬间实际样点数
+        requestedLength: this.recordLength,
       });
     }
     this.recording = false;
     this.recordId = 0;
+    this.recordLength = 0;
     this.recordedFrames = 0;
   }
 }

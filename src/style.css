@@ -97,6 +97,17 @@ td:empty, .empty td { color: var(--muted); text-align: center; }
 }
 .sample-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
 .sample-head span { color: var(--muted); font-size: 0.85rem; }
+.round-tag {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(29, 111, 140, 0.1);
+  border-radius: 999px;
+  padding: 1px 9px;
+  white-space: nowrap;
+}
+.sample-card[data-sample-id] { scroll-margin-top: 12px; }
 a.download {
   margin-left: auto;
   text-decoration: none;

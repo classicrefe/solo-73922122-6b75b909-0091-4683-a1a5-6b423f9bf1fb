@@ -11,6 +11,7 @@
       <p class="subtitle">
         两支等幅正弦簧音叠加产生拍音；试听中可调整簧片 B 的频率，换频按原相位接续。
         点“留样 2 秒”录下实际合成声并导出 WAV，录音期间的换频会连同 WAV 样点号一并记录。
+        点“停止试听”时以实际录到的样点数为准：已录满 2 秒的留样照常归档下载，未满则只作废本次，旧档案保留；停播后可立即重开，上一轮迟到的结果仍归原留样。
       </p>
 
       <section class="panel">
@@ -51,15 +52,16 @@
       </section>
 
       <section class="panel">
-        <h2>3. 本次试听换频记录（实时）</h2>
+        <h2>3. 全部轮次换频记录（实时，按试听轮次归属）</h2>
         <table>
           <thead>
-            <tr><th>#</th><th>生效频率 (Hz)</th><th>AudioContext 帧号</th><th>发生时刻 (s)</th></tr>
+            <tr><th>#</th><th>轮次</th><th>生效频率 (Hz)</th><th>AudioContext 帧号</th><th>发生时刻 (s)</th></tr>
           </thead>
           <tbody id="liveLogBody">
-            <tr class="empty"><td colspan="4">尚无换频</td></tr>
+            <tr class="empty"><td colspan="5">尚无换频</td></tr>
           </tbody>
         </table>
+        <p class="hint">停止试听后，上一轮晚到的消息仍只归到原来的留样与换频记录；重新开始的新一轮有独立的帧号体系、提示与留样。</p>
       </section>
 
       <section class="panel">
