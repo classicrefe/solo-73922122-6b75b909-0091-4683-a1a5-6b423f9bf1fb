@@ -1,0 +1,10 @@
+services:
+  reed-beat-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: reed-beat-sampler:latest
+    container_name: reed-beat-sampler
+    ports:
+      - "8080:80"
+    restart: unless-stopped

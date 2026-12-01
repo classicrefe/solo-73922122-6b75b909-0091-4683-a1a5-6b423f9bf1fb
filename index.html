@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>双簧拍音留样台</title>
+  </head>
+  <body>
+    <main class="app">
+      <h1>手风琴双簧拍音留样台</h1>
+      <p class="subtitle">
+        两支等幅正弦簧音叠加产生拍音；试听中可调整簧片 B 的频率，换频按原相位接续。
+        点“留样 2 秒”录下实际合成声并导出 WAV，录音期间的换频会连同 WAV 样点号一并记录。
+      </p>
+
+      <section class="panel">
+        <h2>1. 簧片频率</h2>
+        <div class="grid">
+          <label>
+            簧片 A 频率 (Hz)
+            <input id="freqA" type="number" min="20" max="5000" step="0.1" value="440" />
+          </label>
+          <label>
+            簧片 B 初始频率 (Hz)
+            <input id="freqB" type="number" min="20" max="5000" step="0.1" value="443" />
+          </label>
+        </div>
+        <div class="buttons">
+          <button id="toggleAudition" class="primary">开始试听</button>
+          <button id="recordBtn" disabled>留样 2 秒</button>
+        </div>
+        <p id="statusLine" class="status">未启动。</p>
+      </section>
+
+      <section class="panel" id="adjustPanel" aria-disabled="true">
+        <h2>2. 试听中调整簧片 B</h2>
+        <div class="grid">
+          <label>
+            新频率 (Hz)
+            <input id="newFreqB" type="number" min="20" max="5000" step="0.1" value="443" disabled />
+          </label>
+          <div class="slider-wrap">
+            <label for="freqSlider">拖动调频（松手生效）</label>
+            <input id="freqSlider" type="range" min="420" max="460" step="0.1" value="443" disabled />
+          </div>
+        </div>
+        <div class="buttons">
+          <button id="applyFreq" disabled>应用新频率</button>
+        </div>
+        <p class="hint">只有与当前频率不同的值才会“生效”并记入换频记录；相位始终连续，不产生断点。</p>
+      </section>
+
+      <section class="panel">
+        <h2>3. 本次试听换频记录（实时）</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>生效频率 (Hz)</th><th>AudioContext 帧号</th><th>发生时刻 (s)</th></tr>
+          </thead>
+          <tbody id="liveLogBody">
+            <tr class="empty"><td colspan="4">尚无换频</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>4. 留样档案</h2>
+        <div id="samplesList">
+          <p class="hint">还没有完成的留样。完成一段 2 秒录音后，WAV 下载链接与样点号清单会出现在这里。</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
